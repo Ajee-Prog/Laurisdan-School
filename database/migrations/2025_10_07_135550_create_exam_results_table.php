@@ -28,6 +28,8 @@ class CreateExamResultsTable extends Migration
 
             // $table->foreign('student_id')->references('id')->on('students')->onDelete('cascade');
             $table->integer('ca_score')->nullable()->default(0);
+            $table->integer('theory_written_score')->nullable()->default(0);
+
             $table->integer('test_score')->default(0);
             $table->integer('exam_score')->default(0);
             // $table->integer('total_score')->default(0);
@@ -35,6 +37,11 @@ class CreateExamResultsTable extends Migration
             $table->integer('total')->default(0);
             // $table->integer('percentage')->default(0);
             $table->decimal('percentage',5 ,2)->default(0);
+            // New added
+            $table->unsignedInteger('ca_max_marks')->default(20);
+            $table->unsignedInteger('cbt_max_marks')->default(60);
+            $table->unsignedInteger('theory_max_marks')->default(20);
+            // New end
 
             $table->string('grade')->nullable();
             $table->enum('grading', ['excellent','very_good', 'good', 'satisfactory', 'need_improvement'])->nullable()->default('need_improvement');
@@ -47,7 +54,10 @@ class CreateExamResultsTable extends Migration
             $table->timestamp('submitted_at')->nullable();
             $table->boolean('is_submitted')->default(false);
             $table->string('psychomotor')->nullable();
-            $table->string('teacher_comment')->nullable();
+            $table->text('teacher_comment')->nullable();
+            $table->text('head_school_comment')->nullable();
+
+
             $table->timestamps();
 
             //  $table->index('term_id');
@@ -58,7 +68,7 @@ class CreateExamResultsTable extends Migration
             $table->foreign('term_id')->references('id')->on('terms')->onDelete('cascade');
 
             $table->foreign('exam_id')->references('id')->on('exams')->onDelete('cascade');
-            $table->foreign('student_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('student_id')->references('id')->on('students')->onDelete('cascade');
         });
     }
 

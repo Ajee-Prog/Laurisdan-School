@@ -17,6 +17,7 @@ use Carbon\Carbon;
 // use PDF;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 
 class ExamController extends Controller
@@ -50,7 +51,7 @@ class ExamController extends Controller
         return view('exams.index', compact('exams'));
         // return view('admin.exams.index', compact('exams'));
         // check if the student already took the exam
-        $alreadyTaken = ExamResult::where('student_id',$tudent->id)->where('subject', $subject)->exists();
+        $alreadyTaken = ExamResult::where('student_id',$student->id)->where('subject', $subject)->exists();
         if($alreadyTaken){
             return redirect()->route('students.dashboard')->with('error', 'You have already taken this '.$subject.'exam.');
         }
@@ -329,110 +330,210 @@ public function exportPdf(){
 
 
 
-    // public function downloadPdf(ExamResult $result){ $pdf = Pdf::loadView('student.exams.result_pdf', compact('result')); return $pdf->download('result_'.$result->id.'.pdf'); }
-    // */
+// public function downloadPdf(ExamResult $result){ $pdf = Pdf::loadView('student.exams.result_pdf', compact('result')); return $pdf->download('result_'.$result->id.'.pdf'); }
+// */
 
-    private function grade($score)
-    {
-        if ($score >= 70) return 'A';
-        if ($score >= 60) return 'B';
-        if ($score >= 50) return 'C';
-        if ($score >= 45) return 'D';
-        if ($score >= 40) return 'E';
-        return 'F';
+private function grade($score)
+{
+    if ($score >= 90 && $score <= 100) return 'A';
+        if ($score >= 70 && $score <= 89) return 'B';
+        if ($score >= 60 && $score <= 69) return 'C';
+        if ($score >= 50 && $score <= 59) return 'D';
+        if ($score <= 40 && $score <= 49) return 'E';
+    return 'F';
+}
+
+
+// New Submit Exam start here***********************************
+
+// public function submitExam(Request $request, $examId)
+public function submitExam(Request $request)
+{
+    $examId = $request->exam_id; //get from form
+    $user = auth()->user();
+
+    if (!$user || $user->role !== 'student') {
+        abort(403);
+    }
+
+    $student = $user->student;
+
+
+
+    // $exam = Exam::with('questions')->findOrFail($request->exam_id);
+    $exam = Exam::with(['questions','term'])->findOrFail($request->exam_id);
+    $term = $exam->term;
+
+
+        // Convert to exam score (e.g out of 60)
+    // $examScore = ($score / $totalQuestions) * 60; //New added
+
+    $result = ExamResult::where('student_id', $student->id)
+        ->where('exam_id', $exam->id)
+        ->firstOrFail();
+
+    if ($result->is_submitted) {
+        return redirect()->route('student.exams')
+            ->with('error','Exam already submitted.');
     }
 
 
-    // New Submit Exam start here***********************************
+    $totalQuestions = $exam->questions()->count();
 
-    // public function submitExam(Request $request, $examId)
-    public function submitExam(Request $request)
-    {
-        $examId = $request->exam_id; //get from form
-        $user = auth()->user();
-
-        if (!$user || $user->role !== 'student') {
-            abort(403);
-        }
-
-        $student = $user->student;
-
-
-
-        // $exam = Exam::with('questions')->findOrFail($request->exam_id);
-        $exam = Exam::with(['questions','term'])->findOrFail($request->exam_id);
-        $term = $exam->term;
-
-
-            // Convert to exam score (e.g out of 60)
-        // $examScore = ($score / $totalQuestions) * 60; //New added
-
-        $result = ExamResult::where('student_id', $student->id)
-            ->where('exam_id', $exam->id)
-            ->firstOrFail();
-
-        if ($result->is_submitted) {
-            return redirect()->route('student.exams')
-                ->with('error','Exam already submitted.');
-        }
-
-        $score = 0;
-        // $totalQuestions = $exam->questions()->count();
-        $answers = $request->answers ?? [];
-
-
-        foreach ($exam->questions as $question) {
-            $answer = $request->input('question_'.$question->id);
-            // New
-            $studentAnswer = $answers[$question->id] ?? null;
-
-            if (!$studentAnswer) continue;
-
-            // ✅ MCQ
-            if ($question->type == 'mcq') {
-                if ($studentAnswer == $question->correct_option) {
-                    $score++;
-                }
+                if ($totalQuestions === 0) {
+                return redirect()
+                    ->back()
+                    ->with('error', 'This examination has no questions.');
             }
 
-            // ✅ FILL-IN-THE-GAP
-            if ($question->type == 'fill') {
+    $score = 0;
+    // $totalQuestions = $exam->questions()->count();
+    $answers = $request->answers ?? [];
 
-                $correct = strtolower(trim($question->correct_answer));
-                // $student = strtolower(trim($studentAnswer));
-                $studentAnswerFormatted = strtolower(trim($studentAnswer));
 
-                // if ($correct == $student) {
-                if ($correct == $studentAnswerFormatted) {
+
+    foreach ($exam->questions as $question) {
+        // $answer = $request->input('question_'.$question->id);
+        // New
+        $studentAnswer = $answers[$question->id] ?? null;
+
+        if (!$studentAnswer) continue;
+
+        $studentAnswer = trim((string) $studentAnswer);
+
+        // ✅ MCQ
+        if ($question->type === 'mcq') {
+
+            $correctAnswer = trim((string) $question->correct_option); //new impl
+            if ($studentAnswer == $correctAnswer) {
+                $score++;
+            }
+        }elseif (
+            $question->type === 'fill' || $question->type === 'true_false'
+        ) {
+
+            $correctAnswer = trim(
+                (string) $question->correct_answer
+            );
+
+            if (
+                $studentAnswer !== '' && $correctAnswer !== '' &&
+                strcasecmp($studentAnswer, $correctAnswer) === 0
+            ) {
+                $score++;
+            }
+        }
+
+        /*
+        // Convert correct answers into the configured CBT maximum marks.
+        $cbtMaximum = (int) $result->cbt_max_marks;
+
+        $cbtScore = round(
+            ($score / $totalQuestions) * $cbtMaximum,
+            2
+        );
+
+
+        DB::transaction(function () use (
+        $result,
+        $score,
+        $totalQuestions,
+        $cbtScore
+    ) {
+        // Preserve CA and Theory scores entered by the admin/teacher.
+        $caScore = (float) $result->test_score;
+        $theoryScore = (float) $result->theory_written_score;
+
+        $totalObtainable =
+            (int) $result->ca_max_marks +
+            (int) $result->cbt_max_marks +
+            (int) $result->theory_max_marks;
+
+        $totalObtained = $caScore + $cbtScore + $theoryScore;
+
+        $percentage = $totalObtainable > 0
+            ? round(($totalObtained / $totalObtainable) * 100, 2)
+            : 0;
+
+        $grade = $this->grade($percentage);
+
+        $result->update([
+            'exam_score' => $cbtScore,
+            'total_questions' => $totalQuestions,
+            'marks_obtainable' => $totalObtainable,
+            'marks_obtained' => $totalObtained,
+            'total' => $totalObtained,
+            'percentage' => $percentage,
+            'grade' => $grade,
+            'grading' => $this->gradingRemark($grade),
+            'status' => $percentage >= 50 ? 'PASS' : 'FAIL',
+            'is_submitted' => true,
+            'submitted_at' => now(),
+        ]);
+    });
+
+    $result->refresh();
+
+    return view('students.result', compact(
+        'student',
+        'exam',
+        'result',
+        'correctAnswers',
+        'score',
+        'totalQuestions'
+    ));  */ //To come and Use again later or correct the old one
+
+        // ✅ FILL-IN-THE-GAP
+        /*
+        if ($question->type === 'fill') {
+
+            $correct = strtolower(trim($question->correct_answer));
+            // $student = strtolower(trim($studentAnswer));
+            $studentAnswerFormatted = strtolower(trim($studentAnswer));
+
+            // if ($correct == $student) {
+            if ($correct === $studentAnswerFormatted) {
+                $score++;
+            }
+        }
+
+        elseif ($question->type === 'true_false') {
+                if (strtolower(trim($studentAnswer)) === strtolower(trim($question->correct_answer))) {
                     $score++;
                 }
-            }
-            // end new
+            }  */
+        // end new
 
-            // if ($answer === $question->correct_option) {
-            //     $score++;
-            // }
-        }
+        // if ($answer === $question->correct_option) {
+        //     $score++;
+        // }
+    }
 
     // New added
+
     $results = ExamResult::with(['exam.subject'])
         ->where('student_id', $student->id)
         ->get();
-    $examScore = $score;
+    // $examScore = $score;
     $totalQuestions = $exam->questions()->count();
-    // Convert to exam score (e.g out of 60)
-    $examScore = ($score / $totalQuestions) * 60; //New add
-    // $testScore = $existing->test_score ?? 0;
-    $testScore = $result->test_score ?? 0;
+    // Convert to exam score (e.g out of 60 or 40)
+    // $examScore = ($score / $totalQuestions) * 40; //New add
+    // 1. CBT score scaled to 40 marks (guard against division by zero) New add
+    $examScore = $totalQuestions > 0 ? ($score / $totalQuestions) * 40 : 0;
 
-    // $total = $examScore + $testScore;
-    $totalScore = $examScore + $testScore;
-    // $percentage = $total; // assuming over 100
-    $percentage = $totalScore; // since total is 100 //New calculation
+    // 2. Manual scores entered by school admin (CA = 40, Theory = 20)
+    $testScore = $result->test_score ?? 0;
+    $theoryScore = $result->theory_written_score?? 0;
+
+    // 3. Total and percentage (out of 100)
+    $totalScore = $examScore + $testScore + $theoryScore;
+    $percentage = $totalScore; // Since 40 + 40 + 20 = 100
+
 
     $grade = $this->grade($percentage);
     // New added ended
 // ///////////////////////////
+
 
 // ///////////////////////////
     // $result->update([
@@ -440,13 +541,10 @@ public function exportPdf(){
             'student_id' => $student->id,
             'exam_id' => $examId
     ],[
-        // 'score' => $score,
-        // 'is_submitted' => true,
-        // 'submitted_at' => now()
+
         'exam_score' =>round($examScore),
         'test_score' => $testScore,
-        // 'total_score' => $total,  //Temporary (will be updated later)
-        // 'total_score' => round($totalScore),  //Permanent (will be updated later, No)
+
         'total' => round($totalScore),  //Permanent (will be updated later, No)
         'percentage' => round($percentage),
         // 'grade' => $this->grade($percentage),
@@ -455,12 +553,11 @@ public function exportPdf(){
         'submitted_at' => now()
     ]);
 
-    // return redirect()->route('student.exams')
-    //     ->with('success','Exam submitted. Score: '.$score);
+
     $groupedResults = collect($results)->groupBy('term_id');
 
-        // return view('students.result', compact('score','exam', 'student', 'results', 'examScore', 'testScore','totalQuestions', 'totalScore'));
-        return view('students.result', compact('exam', 'term', 'groupedResults', 'percentage', 'grade', 'student', 'results', 'examScore', 'testScore','totalQuestions', 'totalScore'));
+
+        return view('students.result', compact('exam', 'term', 'groupedResults', 'percentage', 'grade', 'student', 'results', 'examScore', 'testScore','totalQuestions', 'totalScore'));  //coming back for comment
 }
 
 // New exam controller to clean start here
@@ -860,7 +957,8 @@ dd($groupedResults);
                 return view('student.result', compact('student', 'results'));
             }
 
-            public function printResults(Request $request){
+            // Result Printing
+            public function printResults(){
                 $student = auth()->user()->student;
 
                 if (!$student) {
@@ -868,24 +966,15 @@ dd($groupedResults);
                 }
 
                 // $results = ExamResult::with(['term', 'subject'])
-                //     ->where('student_id', auth()->id()) // ✅ THIS IS KEY
+                //     ->where('student_id', auth()->id()) //  THIS IS KEY
                 //     ->get();
-
-                // ✅ Step 1: Filter (single term + session)
-                $results = ExamResult::with(['term', 'subject', 'session'])
-                    ->where('student_id', $student->id) // ✅ FIXED HERE
-                    ->where('term_id', $request->term_id)
-                    ->where('session_id', $request->session_id)
+                $results = ExamResult::with(['term', 'subject'])
+                    ->where('student_id', $student->id) // FIXED HERE
                     ->get();
 
 
-                    // ✅ Step 2: Extract SINGLE term & session (🔥 THIS IS WHAT YOU NEED)
-                    $term = $results->first()?->term;
-                    $session = $results->first()?->session;
+                // dd($results); //  SHOULD NOW SHOW DATA
 
-
-                // dd($results); // 🔥 SHOULD NOW SHOW DATA
-                // ✅ Step 3: Group if needed (e.g by subject category, or anything)
                 $groupedResults = $results->groupBy('term_id');
 
                 $terms = Term::all();
@@ -893,7 +982,7 @@ dd($groupedResults);
                 $subjects = Subject::all();
 
                 // return view('students.result', compact('groupedResults', 'student', 'terms', 'sessions', 'subjects'));
-                return view('students.student_results_download', compact('groupedResults', 'results', 'term', 'session', 'student', 'terms', 'sessions', 'subjects') );
+                return view('students.student_results_download', compact('groupedResults', 'student', 'terms', 'sessions', 'subjects') );
             }
 
 }

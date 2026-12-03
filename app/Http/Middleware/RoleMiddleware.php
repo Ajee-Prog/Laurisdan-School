@@ -15,6 +15,7 @@ class RoleMiddleware
         // **********************************
         $user = auth()->user();
 
+
         if (!$user) {
             return redirect()->route('login');
         }

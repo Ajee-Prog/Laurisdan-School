@@ -10,7 +10,7 @@ class Question extends Model
     use HasFactory;
 
     protected $fillable = [
-        'exam_id','subject', 'question_text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option',
+        'exam_id','subject','description_guide', 'question_text', 'option_a', 'option_b', 'option_c', 'option_d', 'correct_option',
         'subject_id','session_id','term_id','type','correct_answer'
     ];
 

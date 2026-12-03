@@ -1,4 +1,4 @@
-<!-- <h1>Hello index Student</h1>
+{{-- <!-- <h1>Hello index Student</h1>
 @extends('layouts.admin')
 @section('content')
 <div class="container mt-4">
@@ -31,7 +31,7 @@
     </tbody>
   </table>
 </div>
-@endsection -->
+@endsection --> --}}
 
 
 

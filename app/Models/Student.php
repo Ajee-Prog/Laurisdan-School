@@ -27,6 +27,7 @@ class Student extends Authenticatable
         'parent_contact','state','lga','nationality','religion','admission_no','student_code',
         'medical_Att',
         // 'phone',
+        'school_open','student_present','student_absent','weight','height',
 
     ];
 

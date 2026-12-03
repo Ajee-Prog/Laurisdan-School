@@ -31,9 +31,9 @@ class ParentModel extends Model
         return $this->hasMany(Student::class, 'parent_id');
     }
 
-    public function children(){
-        return $this->hasMany(Student::class, 'parent_id');
-    }
+    // public function children(){
+    //     return $this->hasMany(Student::class, 'parent_id');
+    // }
 
 
 }

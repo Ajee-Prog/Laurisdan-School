@@ -201,8 +201,7 @@ Route::middleware(['auth'])->group(function () {
         // Route::get('/results', [AdminResultController::class, 'index'])->name('admin.results.index');
         // Route::get('/admin/results/{id}/edit', [AdminResultController::class, 'edit'])->name('admin.results.edit');
         Route::get('/admin/results/{id}/edit', [App\Http\Controllers\Admin\AdminResultController::class, 'edit'])->name('admin.results.edit');
-        // Route::post('/admin/results/{id}/update', [AdminResultController::class, 'update'])->name('admin.results.update');
-        // Admin update Test score psycomotor and coment
+         // Admin update Test score psycomotor and coment
 
         /*
         Route::get('/admin/results', [AdminResultController::class, 'index'])->name('admin.results.manage');
@@ -214,6 +213,18 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/admin/results/{id}/update', [App\Http\Controllers\Admin\AdminResultController::class, 'update'])->name('admin.results.update');
         Route::post('/admin/results/test-score', [App\Http\Controllers\Admin\AdminResultController::class, 'updateTestScore'])
                 ->name('admin.results.test_score');
+
+
+
+                //Admin Psychomotor starts here
+                Route::post('/admin/results/{id}/update-subject-scores', [App\Http\Controllers\Admin\AdminResultController::class, 'updateSubjectScores']
+                    )->name('admin.results.updateSubjectScores');
+
+        Route::post('/admin/results/{id}/update-marks', [App\Http\Controllers\Admin\AdminResultController::class, 'updateMarks'])
+            ->name('admin.results.updateMarks');
+
+        Route::post('/admin/students/{id}/update-report-details', [App\Http\Controllers\Admin\AdminResultController::class, 'updateStudentReportDetails'])
+            ->name('admin.students.updateReportDetails');
 
         //Admin Create CA Ends here..
 

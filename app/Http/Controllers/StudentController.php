@@ -163,6 +163,7 @@ class StudentController extends Controller
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'middle_name' => 'required|string|max:255',
+            'admission_date' => 'required|string|max:255',
             // 'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
             'date_of_birth' => 'required|date',
@@ -243,6 +244,7 @@ class StudentController extends Controller
             'student_code'  => $validated['student_code'],
             'first_name'    => $validated['first_name'],
             'last_name'     => $validated['last_name'],
+            'admission_date'     => $validated['admission_date'],
             'middle_name'   => $validated['middle_name'],
             'class_id'      => $validated['class_id'],
             'parent_id'     => $validated['parent_id'],
@@ -257,6 +259,7 @@ class StudentController extends Controller
             'parent_contact'=> $validated['parent_contact'],
             'religion'      => $validated['religion'],
             'image'         => $imagePath
+
         ]);
 
         DB::commit();
@@ -308,7 +311,8 @@ class StudentController extends Controller
         // return view('students.edit', compact('student','parents','classes'));
 
         $student = Student::findOrFail($student);
-        $classes = \App\Models\SchoolClass::all();
+        $classes = \App\Models\ClassModels::all();
+
         $parents = ParentModel::all();
 
         return view('admin.students.edit', compact('student', 'classes', 'parents'));
@@ -340,6 +344,8 @@ class StudentController extends Controller
             // 'class_id' => 'required|exists:school_classes,id',
             'class_id' => 'required|exists:classes,id',
             'parent_id' => 'nullable|exists:parents,id',
+            'admission_date' => 'required|string|max:255',
+
             'address' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,png,jpeg|max:2048',
         ]);

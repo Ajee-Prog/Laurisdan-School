@@ -1,15 +1,8 @@
 @extends('layouts.app')
 @section('content')
     <div class="col-md-12 mt-4" style="margin-top: 160px; padding-top: 60px">
-
-        @if(session('success'))
-            <div class="alert alert-success">{{ session('success') }}</div>
-        @endif
-
         <h3>{{ $exam->title }}</h3>
-        <div id="timer" class="mb-3">
-            Time left: <span id="timeDisplay"></span> minutes
-        </div>
+        <div id="timer" class="mb-3">Time left: <span id="timeDisplay"></span></div>
 
         {{-- ************* Correct and clean th Question file --}}
         <form method="POST" action="{{ route('student.exams.submit') }}">
@@ -22,9 +15,14 @@
             <div class="card mb-3">
                 <div class="card-body">
 
-                    <p><strong>{{ $index + 1 }}.</strong> {{ $q->question_text }}</p>
-                    {{-- New fill the gap question option --}}
-                    {{-- MCQ --}}
+                    <p><strong>{{ $index + 1 }}.</strong>
+                    {!!$q->question_text !!}
+                    {{--<!--{{ $q->question_text }}--> --}}
+                    </p>
+
+                     {{-- New fill the gap question option --}}
+
+                     {{-- MCQ --}}
                     @if($q->type == 'mcq')
                         <label><input type="radio" name="answers[{{ $q->id }}]" value="A"> {{ $q->option_a }}</label><br>
                         <label><input type="radio" name="answers[{{ $q->id }}]" value="B"> {{ $q->option_b }}</label><br>
@@ -37,7 +35,31 @@
                             name="answers[{{ $q->id }}]"
                             class="form-control"
                             placeholder="Type your answer">
+
+                            {{-- TRUE OR FALSE QUESTIONS --}}
+                            @elseif($q->type === 'true_false')
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="answers[{{ $q->id }}]"
+                                           value="True">
+                                    <label class="form-check-label">
+                                        True
+                                    </label>
+                                </div>
+
+                                <div class="form-check">
+                                    <input class="form-check-input"
+                                           type="radio"
+                                           name="answers[{{ $q->id }}]"
+                                           value="False">
+                                    <label class="form-check-label">
+                                        False
+                                    </label>
+                                </div>
                     @endif
+
 
                     {{-- @if($q->type == 'mcq')
                         @foreach($q->options as $opt)
@@ -54,6 +76,8 @@
                             placeholder="Type your answer here">
                     @endif --}}
                     {{-- New fill the gaps question options ends here --}}
+
+                    {{--
 
                     <label>
                         <input type="radio" name="question_{{ $q->id }}" value="A">
@@ -74,6 +98,7 @@
                         <input type="radio" name="question_{{ $q->id }}" value="D">
                         {{ $q->option_d }}
                     </label>
+                    --}}
 
                 </div>
             </div>
@@ -178,3 +203,24 @@
     },1000);
     </script>
 @endsection
+
+
+
+
+<!--    <script>-->
+<!--    let total = `{{ $exam->duration * 60 }}`;-->
+<!--    const display = document.getElementById('timeDisplay');-->
+<!--    const interval = setInterval(()=>{-->
+
+<!--    if (total <=0){-->
+<!--        clearInterval(interval);-->
+<!--        alert('Time up!');-->
+<!--        document.querySelector('form').submit(); return;-->
+<!--    }-->
+<!--    let m = Math.floor(total/60);-->
+<!--    let s = total%60;-->
+<!--    display.textContent = m+':'+(s<10?'0'+s:s);-->
+<!--    total--;-->
+<!--    },1000);-->
+<!--    </script>-->
+

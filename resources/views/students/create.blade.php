@@ -149,7 +149,14 @@
           <option value="{{ $c->id }}">{{ $c->name }}</option>
         @endforeach
       </select>
+
+
     </div>
+
+        <div class="col">
+            <label>Admission Date</label>
+            <input type="text" name="admission_date" class="form-control" placeholder=" Admission Date " required>
+        </div>
 
 
 

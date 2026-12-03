@@ -14,7 +14,7 @@ class CreateQuestionsTable extends Migration
             $table->foreignId('exam_id')->constrained('exams')->onDelete('cascade');
 
             $table->string('subject')->nullable();
-            // $table->text('question');
+            $table->text('description_guide')->nullable();
             $table->enum('type', ['mcq', 'fill', 'true_false'])->default('mcq');
             $table->string('correct_answer')->nullable(); // for fill-in
             $table->text('question_text');
@@ -25,7 +25,7 @@ class CreateQuestionsTable extends Migration
             $table->string('correct_option')->nullable();
 
 
-            // $table->unsignedBigInteger('subject_id')->nullable();
+
             $table->unsignedBigInteger('subject_id')->nullable()->constrained('subjects')->onDelete('set null');
             $table->unsignedBigInteger('session_id')->nullable();
             $table->unsignedBigInteger('term_id')->nullable();

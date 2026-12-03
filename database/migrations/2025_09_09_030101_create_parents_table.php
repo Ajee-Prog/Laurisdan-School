@@ -16,6 +16,7 @@ class CreateParentsTable extends Migration
         Schema::create('parents', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->unsignedBigInteger('user_id')->nullable();
+            $table->unsignedBigInteger('student_id')->nullable();
             $table->string('relation')->nullable();
             $table->string('name');
             $table->string('email')->nullable();
@@ -27,6 +28,7 @@ class CreateParentsTable extends Migration
 
 
             $table->timestamps();
+            $table->index('student_id');
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });

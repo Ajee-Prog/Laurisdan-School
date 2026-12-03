@@ -19,10 +19,12 @@ class CreateStudentsTable extends Migration
             $table->unsignedBigInteger('user_id')->nullable();
             $table->unsignedBigInteger('class_id')->nullable();
             $table->unsignedBigInteger('parent_id')->nullable();
-            $table->unsignedBigInteger('Teacher_id')->nullable();
+            $table->unsignedBigInteger('teacher_id')->nullable();
+            $table->unsignedBigInteger('attendance_id')->nullable();
 
             $table->string('admission_no')->unique();
             $table->string('admission_date')->nullable();
+
             $table->string('student_code')->unique();
             $table->string('first_name');
             $table->string('last_name');
@@ -48,6 +50,7 @@ class CreateStudentsTable extends Migration
             $table->timestamps();
 
             $table->index('parent_id');
+            $table->index('attendance_id');
 
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             // $table->foreign('parent_id')->references('id')->on('parents')->onDelete('set null');
